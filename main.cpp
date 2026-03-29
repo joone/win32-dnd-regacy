@@ -229,38 +229,51 @@ public:
                                     
                                     Log(L"LEGACY: Image loaded successfully: %dx%d\n", width, height);
                                     
-                                    // Scale up tiny images
-                                    UINT displayWidth = width;
-                                    UINT displayHeight = height;
-                                    if (width < 64 && height < 64)
-                                    {
-                                        displayWidth = width * 10;
-                                        displayHeight = height * 10;
-                                    }
+                                    // Get viewer dimensions
+                                    RECT viewerRect;
+                                    GetClientRect(g_hImageViewer, &viewerRect);
+                                    UINT viewerWidth = viewerRect.right - viewerRect.left;
+                                    UINT viewerHeight = viewerRect.bottom - viewerRect.top;
+                                    
+                                    Log(L"LEGACY: Viewer dimensions: %dx%d\n", viewerWidth, viewerHeight);
+                                    
+                                    // Calculate scale factor to fit image in viewer while maintaining aspect ratio
+                                    float scaleX = (float)viewerWidth / width;
+                                    float scaleY = (float)viewerHeight / height;
+                                    float scale = (scaleX < scaleY) ? scaleX : scaleY;
+                                    
+                                    UINT displayWidth = (UINT)(width * scale);
+                                    UINT displayHeight = (UINT)(height * scale);
+                                    
+                                    Log(L"LEGACY: Scaling image to %dx%d (scale factor: %.2f)\n", 
+                                        displayWidth, displayHeight, scale);
+                                    
+                                    // Create a white background bitmap using GDI+ with scaled dimensions
+                                    Bitmap* pResultBitmap = new Bitmap(displayWidth, displayHeight, PixelFormat24bppRGB);
+                                    Graphics* pGraphics = Graphics::FromImage(pResultBitmap);
                                     
                                     HBITMAP hBitmap = nullptr;
                                     
-                                    if (width >= 64)
+                                    if (pGraphics)
                                     {
-                                        pBitmap->GetHBITMAP(Color(255, 255, 255), &hBitmap);
-                                    }
-                                    else
-                                    {
-                                        Bitmap* pScaled = new Bitmap(displayWidth, displayHeight, PixelFormat24bppRGB);
-                                        Graphics* pGraphics = Graphics::FromImage(pScaled);
+                                        // Set high quality rendering
+                                        pGraphics->SetInterpolationMode(InterpolationModeHighQualityBicubic);
+                                        pGraphics->SetPixelOffsetMode(PixelOffsetModeHighQuality);
+                                        pGraphics->SetCompositingMode(CompositingModeSourceOver);
+                                        pGraphics->SetCompositingQuality(CompositingQualityHighQuality);
                                         
-                                        if (pGraphics)
-                                        {
-                                            pGraphics->SetInterpolationMode(InterpolationModeNearestNeighbor);
-                                            SolidBrush whiteBrush(Color(255, 255, 255));
-                                            pGraphics->FillRectangle(&whiteBrush, 0, 0, displayWidth, displayHeight);
-                                            pGraphics->DrawImage(pBitmap, 0, 0, displayWidth, displayHeight);
-                                            delete pGraphics;
-                                        }
+                                        // Fill with white background
+                                        SolidBrush whiteBrush(Color(255, 255, 255));
+                                        pGraphics->FillRectangle(&whiteBrush, 0, 0, displayWidth, displayHeight);
                                         
-                                        pScaled->GetHBITMAP(Color(255, 255, 255), &hBitmap);
-                                        delete pScaled;
+                                        // Draw the scaled image on top
+                                        pGraphics->DrawImage(pBitmap, 0, 0, displayWidth, displayHeight);
+                                        
+                                        delete pGraphics;
                                     }
+                                    
+                                    pResultBitmap->GetHBITMAP(Color(255, 255, 255), &hBitmap);
+                                    delete pResultBitmap;
                                     
                                     if (hBitmap)
                                     {
@@ -351,37 +364,53 @@ public:
                         UINT width = pBitmap->GetWidth();
                         UINT height = pBitmap->GetHeight();
                         
-                        UINT displayWidth = width;
-                        UINT displayHeight = height;
-                        if (width < 64 && height < 64)
-                        {
-                            displayWidth = width * 10;
-                            displayHeight = height * 10;
-                        }
+                        Log(L"LEGACY: CF_HDROP: Image loaded successfully: %dx%d\n", width, height);
+                        
+                        // Get viewer dimensions
+                        RECT viewerRect;
+                        GetClientRect(g_hImageViewer, &viewerRect);
+                        UINT viewerWidth = viewerRect.right - viewerRect.left;
+                        UINT viewerHeight = viewerRect.bottom - viewerRect.top;
+                        
+                        Log(L"LEGACY: CF_HDROP: Viewer dimensions: %dx%d\n", viewerWidth, viewerHeight);
+                        
+                        // Calculate scale factor to fit image in viewer while maintaining aspect ratio
+                        float scaleX = (float)viewerWidth / width;
+                        float scaleY = (float)viewerHeight / height;
+                        float scale = (scaleX < scaleY) ? scaleX : scaleY;
+                        
+                        UINT displayWidth = (UINT)(width * scale);
+                        UINT displayHeight = (UINT)(height * scale);
+                        
+                        Log(L"LEGACY: CF_HDROP: Scaling image to %dx%d (scale factor: %.2f)\n", 
+                            displayWidth, displayHeight, scale);
+                        
+                        // Create a white background bitmap using GDI+ with scaled dimensions
+                        Bitmap* pResultBitmap = new Bitmap(displayWidth, displayHeight, PixelFormat24bppRGB);
+                        Graphics* pGraphics = Graphics::FromImage(pResultBitmap);
                         
                         HBITMAP hBitmap = nullptr;
                         
-                        if (width >= 64)
+                        if (pGraphics)
                         {
-                            pBitmap->GetHBITMAP(Color(255, 255, 255), &hBitmap);
-                        }
-                        else
-                        {
-                            Bitmap* pScaled = new Bitmap(displayWidth, displayHeight, PixelFormat24bppRGB);
-                            Graphics* pGraphics = Graphics::FromImage(pScaled);
+                            // Set high quality rendering
+                            pGraphics->SetInterpolationMode(InterpolationModeHighQualityBicubic);
+                            pGraphics->SetPixelOffsetMode(PixelOffsetModeHighQuality);
+                            pGraphics->SetCompositingMode(CompositingModeSourceOver);
+                            pGraphics->SetCompositingQuality(CompositingQualityHighQuality);
                             
-                            if (pGraphics)
-                            {
-                                pGraphics->SetInterpolationMode(InterpolationModeNearestNeighbor);
-                                SolidBrush whiteBrush(Color(255, 255, 255));
-                                pGraphics->FillRectangle(&whiteBrush, 0, 0, displayWidth, displayHeight);
-                                pGraphics->DrawImage(pBitmap, 0, 0, displayWidth, displayHeight);
-                                delete pGraphics;
-                            }
+                            // Fill with white background
+                            SolidBrush whiteBrush(Color(255, 255, 255));
+                            pGraphics->FillRectangle(&whiteBrush, 0, 0, displayWidth, displayHeight);
                             
-                            pScaled->GetHBITMAP(Color(255, 255, 255), &hBitmap);
-                            delete pScaled;
+                            // Draw the scaled image on top
+                            pGraphics->DrawImage(pBitmap, 0, 0, displayWidth, displayHeight);
+                            
+                            delete pGraphics;
                         }
+                        
+                        pResultBitmap->GetHBITMAP(Color(255, 255, 255), &hBitmap);
+                        delete pResultBitmap;
                         
                         if (hBitmap)
                         {
